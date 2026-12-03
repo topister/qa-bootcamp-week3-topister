@@ -84,3 +84,9 @@ from agent import run_agent
 ### Run the full test suite from the project root: 
 
 pytest -v
+
+## Running tests
+- `pytest` runs the regression tests in `tests/`.
+- `pytest experiments/` runs today's experiments.
+
+If Windows blocks `pytest.exe`, use `python -m pytest` instead.
