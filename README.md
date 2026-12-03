@@ -68,3 +68,19 @@ from agent import run_agent
 - `src/profile_validator.py`: Python port of the TypeScript profile validator.
   `is_notified(user)` returns the `notifications` value, or `False` when `settings` or
   `notifications` is missing. Run it with `python src/profile_validator.py`.
+
+
+## Day 13: pytest
+#### Automated Tests
+
+#### What Each Test File Covers
+
+* tests/test_pytest_basics.py — Pytest fundamentals (assert statements and @pytest.mark.parametrize examples).
+* tests/test_profile_validator.py — Parametrized unit tests for is_notified in src/profile_validator.py.
+* tests/test_api.py — Automated GET /products checks against the Toolshop API.
+* tests/test_cart.py — Cart API tests (adding items and 422 validation) using a self-cleaning cart fixture in tests/conftest.py.
+* tests/test_shop_data.py — Read-only SQLite data quality checks against data/shop.db using the db fixture.
+
+### Run the full test suite from the project root: 
+
+pytest -v
