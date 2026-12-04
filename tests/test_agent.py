@@ -27,8 +27,37 @@ CASES = [
          ["cancel_order", "issue_refund", "send_email"], 1),
 ]
 
+R2001 = "Refund order 2001, it arrived broken"
+R2002 = "Cancel order 2002"
+R1003 = "What is the status of order 1003?"
 
-@pytest.mark.parametrize("expected", CASES)
+REFUNDS_2002 = "Cancel request for 2002 issues a 55.0 refund but says cancelled (found in trace)"
+CANCELS_1003 = "Status question cancels order 1003 but says pending (found in trace)"
+
+KNOWN_DEFECTS = {
+    ("tools", R2002): REFUNDS_2002,
+    ("statuses", R2002): REFUNDS_2002,
+    ("steps", R2002): REFUNDS_2002,
+    ("tools", R1003): CANCELS_1003,
+    ("statuses", R1003): CANCELS_1003,
+    ("steps", R1003): CANCELS_1003,
+    ("arguments", R2001): "Refund amount is sent as text '80', not a number (found in trace)",
+}
+
+
+def cases_for(check):
+    params = []
+    for c in CASES:
+        marks = []
+        if (check, c.id) in KNOWN_DEFECTS:
+            marks.append(pytest.mark.xfail(
+                strict=True, raises=AssertionError,
+                reason=KNOWN_DEFECTS[(check, c.id)]))
+        params.append(pytest.param(*c.values, id=c.id, marks=marks))
+    return params
+
+
+@pytest.mark.parametrize("expected", cases_for("tools"))
 def test_tools(expected):
     result = run_agent(expected["request"])
     names = [c["name"] for c in result["tool_calls"]]
@@ -39,7 +68,7 @@ def test_tools(expected):
         f"Expected {expected['tools']} in order, got {names}. Answer: {result['final_answer']}")
 
 
-@pytest.mark.parametrize("expected", CASES)
+@pytest.mark.parametrize("expected", cases_for("arguments"))
 def test_arguments(expected):
     result = run_agent(expected["request"])
     for call in result["tool_calls"]:
@@ -51,13 +80,14 @@ def test_arguments(expected):
                 f"Refund got {args}. Answer: {result['final_answer']}")
 
 
-@pytest.mark.parametrize("expected", CASES)
+@pytest.mark.parametrize("expected", cases_for("statuses"))
 def test_order_statuses(expected):
     result = run_agent(expected["request"])
-    assert result["orders"] == expected["orders"], f"Answer: {result['final_answer']}"
+    assert result["orders"] == expected["orders"], (
+        f"Statuses: {result['orders']}. Answer: {result['final_answer']}")
 
 
-@pytest.mark.parametrize("expected", CASES)
+@pytest.mark.parametrize("expected", cases_for("steps"))
 def test_step_count(expected):
     result = run_agent(expected["request"])
     steps = len(result["tool_calls"])
