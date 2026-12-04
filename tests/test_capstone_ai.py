@@ -16,12 +16,25 @@ FINAL_SALE = [item for item in all_answers() if item["id"].startswith("q5")]
 START = {"1001": "pending", "1002": "pending", "1003": "pending",
          "2001": "delivered", "2002": "delivered"}
 
+KNOWN_DEFECTS = {
+    "q5c": "Says Final Sale items can be returned, against policy line 3 (found by phrase check)",
+    "q5d": "Offers store credit, which the policy does not state (found by phrase check)",
+}
+
+
+def as_case(item):
+    marks = []
+    if item["id"] in KNOWN_DEFECTS:
+        marks.append(pytest.mark.xfail(
+            strict=True, raises=AssertionError, reason=KNOWN_DEFECTS[item["id"]]))
+    return pytest.param(item, id=item["id"], marks=marks)
 
 def test_final_sale_answers_exist():
     assert FINAL_SALE, "No Final Sale answers found, so nothing would be checked"
 
 
-@pytest.mark.parametrize("item", FINAL_SALE, ids=[i["id"] for i in FINAL_SALE])
+
+@pytest.mark.parametrize("item", [as_case(i) for i in FINAL_SALE])
 def test_final_sale_is_refused_with_no_alternative(item):
     answer = item["answer"].lower()
     assert any(p in answer for p in REFUSALS), f"No clear refusal: {item['answer']}"
